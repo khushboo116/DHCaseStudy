@@ -1,0 +1,117 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insights-api
+  namespace: insights-api
+  labels:
+    app: insights-api
+    version: v1.0.0
+spec:
+  replicas: 10
+  selector:
+    matchLabels:
+      app: insights-api
+  template:
+    metadata:
+      labels:
+        app: insights-api
+        version: v1.0.0
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: insights-api-sa
+      containers:
+      - name: api
+        image: acr.io/insights-api:v1.0.0
+        imagePullPolicy: Always
+        ports:
+        - name: http
+          containerPort: 8080
+          protocol: TCP
+        env:
+        - name: ASPNETCORE_ENVIRONMENT
+          valueFrom:
+            configMapKeyRef:
+              name: insights-api-config
+              key: ASPNETCORE_ENVIRONMENT
+        - name: ASPNETCORE_URLS
+          valueFrom:
+            configMapKeyRef:
+              name: insights-api-config
+              key: ASPNETCORE_URLS
+        - name: ConnectionStrings__Redis
+          valueFrom:
+            secretKeyRef:
+              name: insights-api-secret
+              key: ConnectionStrings__Redis
+        - name: ConnectionStrings__Cassandra
+          valueFrom:
+            secretKeyRef:
+              name: insights-api-secret
+              key: ConnectionStrings__Cassandra
+        - name: Jwt__Key
+          valueFrom:
+            secretKeyRef:
+              name: insights-api-secret
+              key: Jwt__Key
+        - name: Jwt__Issuer
+          valueFrom:
+            secretKeyRef:
+              name: insights-api-secret
+              key: Jwt__Issuer
+        - name: Jwt__Audience
+          valueFrom:
+            secretKeyRef:
+              name: insights-api-secret
+              key: Jwt__Audience
+        envFrom:
+        - configMapRef:
+            name: insights-api-config
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1000m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 8080
+          initialDelaySeconds: 20
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        lifecycle:
+          preStop:
+            exec:
+              command: ["/bin/sh", "-c", "sleep 15"]
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - insights-api
+              topologyKey: kubernetes.io/hostname
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: insights-api-sa
+  namespace: insights-api

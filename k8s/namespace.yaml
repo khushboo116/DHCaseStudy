@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: insights-api
+  labels:
+    name: insights-api
+    environment: production

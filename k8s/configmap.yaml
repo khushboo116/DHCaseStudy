@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: insights-api-config
+  namespace: insights-api
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  ASPNETCORE_URLS: "http://+:8080"
+  CassandraOptions__Keyspace: "insights"
+  CassandraOptions__Port: "9042"
+  CassandraOptions__ReplicationFactor: "3"
+  CassandraOptions__ConsistencyLevel: "LocalQuorum"
+  CacheOptions__DefaultExpirationMinutes: "60"
+  CacheOptions__RealTimeExpirationMinutes: "1"
+  CacheOptions__SlidingExpirationMinutes: "30"
+  Serilog__MinimumLevel__Default: "Information"
